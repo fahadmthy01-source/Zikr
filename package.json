@@ -1,0 +1,14 @@
+{
+  "name": "zikr-app",
+  "version": "1.0.0",
+  "description": "تطبيق ذكر المغلف عبر Capacitor",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  }
+}
