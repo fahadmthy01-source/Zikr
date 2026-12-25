@@ -1,6 +1,7 @@
 name: Build Zikr IPA
+
 on:
-  workflow_dispatch
+  workflow_dispatch:
   push:
     branches: [ main ]
 
@@ -8,36 +9,61 @@ jobs:
   build-ios:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install dependencies
-        run: npm ci || npm install
+
+      - name: Ensure web assets exist
+        run: |
+          if [ ! -f "www/index.html" ]; then
+            echo "Missing www/index.html"
+            exit 1
+          fi
+
+      - name: Initialize Capacitor if missing
+        run: |
+          if [ ! -f "package.json" ]; then
+            npm init -y
+            npm install @capacitor/core @capacitor/cli @capacitor/ios
+          else
+            npm ci || npm install
+          fi
+
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "Zikr" "com.fahadmthy01.zikr" --web-dir=www
+          fi
+
       - name: Add and sync iOS platform
         run: |
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi
           npx cap sync ios
-      - name: Build unsigned archive
+
+      - name: Build unsigned archive and IPA
         run: |
-          xcodebuild -project ios/App/App.xcodeproj \
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
-            -archivePath build/App.xcarchive \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            archive
-      - name: Package IPA
-        run: |
-          mkdir -p Payload
-          cp -r build/App.xcarchive/Products/Applications/App.app Payload/
-          zip -r Zikr.ipa Payload
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive -archivePath build/Zikr.xcarchive
+
+          mkdir -p build/ipa/Payload
+          cp -R build/Zikr.xcarchive/Products/Applications/App.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../Zikr-unsigned.ipa Payload
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: Zikr-IPA
-          path: Zikr.ipa
+          path: ios/App/build/Zikr-unsigned.ipa
