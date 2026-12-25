@@ -1,0 +1,8 @@
+{
+  "appId": "com.zikr.app",
+  "appName": "ذكر",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
